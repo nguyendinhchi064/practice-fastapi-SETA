@@ -1,16 +1,60 @@
-version: '3.8'
+# version: '3.8'
+
 services:
   db:
     image: postgres:latest
     restart: always
     env_file:
-      - .env
-    environment:
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - .env.sample
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+  # OPTIONAL: run your FastAPI app inside compose so Prometheus can scrape by service name
+  app:
+    build: .
+    restart: always
+    env_file:
+      - .env.sample
+    environment:
+      # make the app talk to the db service
+      - DATABASE_URL=postgresql+psycopg2://{POSTGRES_USER:}:{POSTGRES_PASSWORD}@db:5432/{POSTGRES_DB}
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+
+  # Postgres metrics exporter
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    restart: always
+    env_file:
+      - .env.sample
+    environment:
+      # DSN pointing at the same db; compose substitutes ${...} from .env.sample
+      - DATA_SOURCE_NAME=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
+    depends_on:
+      - db
+    ports:
+      - "9187:9187" 
+
+  prometheus:
+    image: prom/prometheus:latest
+    restart: always
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - postgres-exporter
+      - app  
+
 volumes:
   postgres_data:
-
+  prometheus_data:

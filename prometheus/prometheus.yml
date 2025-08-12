@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # FastAPI metrics
+  - job_name: "fastapi"
+    static_configs:
+      - targets: ["app:8000"]   # if the app runs in compose
+      # - targets: ["host.docker.internal:8000"]  # <- use this if app runs on your host
+
+  # Postgres exporter
+  - job_name: "postgres"
+    static_configs:
+      - targets: ["postgres-exporter:9187"]

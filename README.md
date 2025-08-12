@@ -17,3 +17,4 @@ Trong repo đã có sẵn một số phần mẫu để tham khảo, bao gồm:
 - `docker-compose.yml`: File cấu hình Docker Compose để khởi động ứng dụng.
 - Cấu trúc thư mục
 - `.env`: File môi trường mẫu để cấu hình các biến môi trường cần thiết.
+- Nếu chạy docker compose nên chạy: docker compose --env-file .env.sample up -d vì env file đặt sẵn là .env.sample

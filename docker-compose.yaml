@@ -1,59 +1,62 @@
-# version: '3.8'
-
 services:
   db:
     image: postgres:latest
     restart: always
     env_file:
-      - .env.sample
+      - .env.sample           # or .env (recommended)
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-todo} -d ${POSTGRES_DB:-todos} -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
-  # OPTIONAL: run your FastAPI app inside compose so Prometheus can scrape by service name
   app:
     build: .
     restart: always
     env_file:
       - .env.sample
     environment:
-      # make the app talk to the db service
-      - DATABASE_URL=postgresql+psycopg2://{POSTGRES_USER:}:{POSTGRES_PASSWORD}@db:5432/{POSTGRES_DB}
+      # Use defaults so it still works even if .env.sample isn't loaded for interpolation.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-todo}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-todos}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
 
-  # Postgres metrics exporter
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:latest
     restart: always
     env_file:
       - .env.sample
     environment:
-      # DSN pointing at the same db; compose substitutes ${...} from .env.sample
-      - DATA_SOURCE_NAME=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-todo}:${POSTGRES_PASSWORD:-secret}@db:5432/${POSTGRES_DB:-todos}?sslmode=disable
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     ports:
-      - "9187:9187" 
+      - "9187:9187"
 
   prometheus:
     image: prom/prometheus:latest
     restart: always
     command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
-      - "--web.enable-lifecycle"
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    # Mount the whole directory -> avoids "mount a directory onto a file" errors on Windows
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
     ports:
       - "9090:9090"
     depends_on:
       - postgres-exporter
-      - app  
+      - app
 
 volumes:
   postgres_data:

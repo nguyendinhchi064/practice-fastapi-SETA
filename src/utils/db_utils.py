@@ -34,7 +34,7 @@ Base = declarative_base()
 def get_database_url() -> str:
     return os.getenv(
         "DATABASE_URL",
-        "postgresql+psycopg2://todo:secret@localhost:5432/todos",
+        "postgresql+psycopg://todo:secret@localhost:5432/todos",
     )
 
 engine = create_engine(get_database_url(), pool_pre_ping=True, future=True)

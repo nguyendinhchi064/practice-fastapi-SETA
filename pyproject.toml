@@ -10,7 +10,6 @@ dependencies = [
     "prometheus-fastapi-instrumentator>=7.1.0",
     "psycopg>=3.2.9",
     "psycopg-binary>=3.2.9",
-    "psycopg2-binary>=2.9.10",
     "pytest>=8.4.1",
     "python-dotenv>=1.1.1",
     "ruff>=0.12.5",
